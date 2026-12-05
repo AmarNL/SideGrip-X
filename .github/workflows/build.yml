@@ -1,0 +1,65 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Unit and window tests
+        run: SGX_SHOTS=$PWD/shots dotnet test tests -c Release
+      - name: Screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+      - name: Mouse test with a pretend Evoluent mouse
+        run: |
+          sudo modprobe uinput || true
+          dotnet build src/App -c Release
+          sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" dotnet src/App/bin/Release/net10.0/SideGrip-X.dll --self-test
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Unit and window tests
+        run: dotnet test tests -c Release
+      - name: Mouse hook test
+        run: |
+          dotnet build src/App -c Release
+          dotnet src/App/bin/Release/net10.0/SideGrip-X.dll --self-test
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the downloads
+        run: ./packaging/package.sh "${GITHUB_REF_NAME#v}"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" releases/* --title "SideGrip-X ${GITHUB_REF_NAME#v}" --notes-file RELEASE-NOTES.md

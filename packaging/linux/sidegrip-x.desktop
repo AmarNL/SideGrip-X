@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SideGrip-X
+GenericName=Mouse Settings
+Comment=Settings for Evoluent VerticalMouse
+Exec=/opt/sidegrip-x/SideGrip-X
+Icon=sidegrip-x
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=mouse;evoluent;buttons;
+StartupWMClass=SideGrip-X

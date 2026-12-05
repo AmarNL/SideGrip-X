@@ -1,0 +1,3 @@
+# SideGrip-X: lets the person at the computer read the Evoluent mouse and make clicks and key presses.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="1a7c", TAG+="uaccess"
