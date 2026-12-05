@@ -74,4 +74,24 @@ public class ConfigTests
         Assert.Null(Config.Load(V21.Replace("{\"macro\":[],\"action\":25}", "")));
         Assert.Null(Config.Load(V21.Replace("\"action\":9", "\"action\":\"nine\"")));
     }
+
+    [Fact]
+    public void AutoClickDelayIsSavedAndChecked()
+    {
+        var c = Config.Defaults;
+        Assert.Equal(1, c.AutoClickDelay);
+        c.AutoClickDelay = 2;
+        Assert.Equal(2, Config.Load(c.Save())!.AutoClickDelay);
+        Assert.Null(Config.Load(c.Save().Replace("\"autoClickDelay\":2", "\"autoClickDelay\":60")));
+        Assert.Equal(1, Config.Load(c.Save().Replace("\"autoClickDelay\":2,", ""))!.AutoClickDelay);   // older settings files
+    }
+
+    [Fact]
+    public void ActionIdsAreTheSameOnEverySystem()
+    {
+        var ids = new[] { Os.Windows, Os.Linux }.Select(os => Actions.For(os).SelectMany(g => g.Item2).Select(a => a.Id).Order().ToArray()).ToArray();
+        Assert.Equal(ids[0], ids[1]);
+        Assert.Equal(ids[0].Length, ids[0].Distinct().Count());
+        foreach (var id in new[] { 146, 147, 148, 152, 163, 164, 165 }) Assert.Contains(id, ids[0]);
+    }
 }

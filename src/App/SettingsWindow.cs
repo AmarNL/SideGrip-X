@@ -263,6 +263,9 @@ public sealed partial class SettingsWindow : Window
         Feature.reverseScroll => ("Reverse scroll direction", "For this mouse only."),
         Feature.ignoreBounces => ("Ignore accidental repeat clicks", "For when single clicks sometimes count as double clicks."),
         Feature.autoPause => ("Pause in chosen apps", "The mouse works normally there, for example in games."),
+        Feature.smartScroll => ("Smart scrolling", "The wheel moves further when you roll it quickly."),
+        Feature.autoClick => ("Auto click", "Clicks for you when the pointer stops moving."),
+        Feature.clickLock => ("Click lock", "Hold the left button for a second to keep it held, then click again to let go. For dragging without holding."),
         Feature.dock => ("Show in the taskbar", OperatingSystem.IsWindows() ? "As well as in the notification area." : "As well as in the system tray."),
         _ => (f.ToString(), ""),
     };
@@ -288,6 +291,10 @@ public sealed partial class SettingsWindow : Window
                 buttons.Add(Ui.Row($"Move {names[i].ToLowerInvariant()}", null, Ui.Choice(simple, c.Gestures[i], id => Quiet(() => _m.Change(x => x.Gestures[n] = id)))));
             }
         }
+        var clicking = new List<Control?> { Toggle(Feature.clickLock), Toggle(Feature.autoClick) };
+        if (c.Has(Feature.autoClick))
+            clicking.Add(Ui.Row("Wait before clicking", null, Ui.Choice(Config.AutoClickDelays.Select(d => (d, d == 1 ? "1 second" : $"{d:0.#} seconds")), c.AutoClickDelay,
+                d => Quiet(() => _m.Change(x => x.AutoClickDelay = d)))).Named("AutoClickDelay"));
         var other = new List<Control?> { Toggle(Feature.ignoreBounces), Toggle(Feature.dock), Toggle(Feature.autoPause) };
         if (c.Has(Feature.autoPause))
         {
@@ -300,7 +307,8 @@ public sealed partial class SettingsWindow : Window
         return Ui.Column(4,
             Ui.Section(null, [Ui.Row("Everything here is off until you turn it on.", null, Ui.Button("Turn All Off", () => _m.TurnAllOff()))]),
             Ui.Section("Buttons", buttons, "After turning one on, choose it for a button on the Buttons page."),
-            Ui.Section("Wheel", [Toggle(Feature.smoothScroll), Toggle(Feature.reverseScroll),
+            Ui.Section("Clicking", clicking),
+            Ui.Section("Wheel", [Toggle(Feature.smoothScroll), Toggle(Feature.smartScroll), Toggle(Feature.reverseScroll),
                 Ui.Row("While holding the Secondary Functions button", null, Ui.Choice(WheelModes.All.Select(w => (w.Mode, w.Text)), c.HeldWheel, w => Quiet(() => _m.Change(x => x.HeldWheel = w))))]),
             Ui.Section("Other", other));
     }

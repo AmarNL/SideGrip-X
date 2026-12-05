@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>3.0.1</Version>
+    <Version>3.1.0</Version>
     <Product>SideGrip-X</Product>
     <Company>Amar Rassam</Company>
     <Copyright>Amar Rassam</Copyright>

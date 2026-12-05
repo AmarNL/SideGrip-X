@@ -21,7 +21,7 @@ public sealed class Mapping : IEquatable<Mapping>
 
     /// <summary>Clicks can't have a hold action, because holding a click is how you drag.</summary>
     public bool CanHold => Kind is ActionKind.Key or ActionKind.Media or ActionKind.Macro or ActionKind.Open or ActionKind.DoubleClick
-        or ActionKind.Shortcut or ActionKind.Text or ActionKind.Disabled or ActionKind.Run;
+        or ActionKind.Shortcut or ActionKind.Text or ActionKind.Disabled or ActionKind.Run or ActionKind.PointerSpeed;
 
     public Mapping Copy() => new(Action) { Macro = [.. Macro], Path = Path, Text = Text, Hold = Hold };
 
@@ -64,6 +64,7 @@ public sealed class Config
     public HashSet<Feature> Features { get; set; } = [];
     public int[] Gestures { get; set; } = [34, 35, 31, 32];      // actions for left, right, up, down
     public List<string> PausedApps { get; set; } = [];
+    public double AutoClickDelay { get; set; } = 1;              // seconds the pointer must stay still
 
     public Config(Buttons buttons, int pointerLevel = 5, int scrollLevel = 5)
     {
@@ -77,13 +78,22 @@ public sealed class Config
     /// <summary>How much faster or slower than normal, for each of SideGrip's ten speed steps. Step 5 changes nothing.</summary>
     public static readonly double[] Levels = [0.25, 0.4, 0.55, 0.7, 0.85, 1, 1.25, 1.5, 2, 3];
 
+    /// <summary>The steps Change Pointer Speed goes through: slow, normal and fast.</summary>
+    public static readonly int[] SpeedSteps = [2, 5, 8];
+
+    /// <summary>The next step up, or the first after the fastest. A speed between steps goes to the next one up.</summary>
+    public static int NextSpeed(int level) => SpeedSteps.FirstOrDefault(s => s > level, SpeedSteps[0]);
+
+    /// <summary>The choices for how long the pointer stays still before Auto Click clicks.</summary>
+    public static readonly double[] AutoClickDelays = [0.5, 1, 1.5, 2, 3];
+
     public static Config Defaults => new(new Buttons(
         new[] { 1, 9, 2, 12, 4, 25 }.Select(a => new Mapping(a)).ToArray(),
         new[] { 1, 9, 2, 12 }.Select(a => new Mapping(a)).ToArray()));
 
     /// <summary>Guards against damaged or hand-edited settings files.</summary>
     public bool IsValid => Apps.Values.Append(Buttons).All(b => b.Primary.Length == 6 && b.Secondary.Length == 4)
-        && Gestures.Length == 4 && PointerLevel is >= 0 and < 10 && ScrollLevel is >= 0 and < 10;
+        && Gestures.Length == 4 && PointerLevel is >= 0 and < 10 && ScrollLevel is >= 0 and < 10 && AutoClickDelay is >= 0.3 and <= 5;
 
     public Config Copy() => Load(Save()) ?? Defaults;
 
@@ -112,6 +122,7 @@ public sealed class Config
         var root = new JsonObject
         {
             ["apps"] = apps,
+            ["autoClickDelay"] = AutoClickDelay,
             ["buttons"] = B(Buttons),
             ["features"] = new JsonArray(Features.Select(f => f.ToString()).Order(StringComparer.Ordinal).Select(f => (JsonNode)f).ToArray()),
             ["gestures"] = new JsonArray(Gestures.Select(g => (JsonNode)g).ToArray()),
@@ -147,6 +158,7 @@ public sealed class Config
             if (o["apps"] is JsonObject apps) foreach (var (k, v) in apps) c.Apps[k] = B(v);
             c.HeldWheel = WheelModes.Parse((string?)o["heldWheel"]) ?? WheelMode.Normal;
             if (o["gestures"] is JsonArray g) c.Gestures = g.Select(x => (int)x!).ToArray();
+            if (o["autoClickDelay"] is { } d) c.AutoClickDelay = (double)d;
             if (o["pausedApps"] is JsonArray p) c.PausedApps = p.Select(x => (string)x!).ToList();
             if (o["features"] is JsonArray f)
                 foreach (var name in f.Select(x => (string?)x)) { if (Enum.TryParse<Feature>(name, out var feature)) c.Features.Add(feature); }

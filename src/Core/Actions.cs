@@ -3,11 +3,11 @@ namespace SideGripX.Core;
 public enum ActionKind
 {
     Disabled, Click, DoubleClick, Key, Media, Macro, Open, Secondary, Modifier,
-    SlowPointer, DragLock, Gesture, HoldScroll, Shortcut, Text, Run,
+    SlowPointer, DragLock, Gesture, HoldScroll, Shortcut, Text, Run, PointerSpeed,
 }
 
 /// <summary>Optional functions. Every one is off until the person turns it on. The names are saved in settings.</summary>
-public enum Feature { tapHold, dragLock, gestures, holdScroll, slowPointer, shortcuts, savedText, appButtons, smoothScroll, reverseScroll, ignoreBounces, autoPause, dock }
+public enum Feature { tapHold, dragLock, gestures, holdScroll, slowPointer, shortcuts, savedText, appButtons, smoothScroll, reverseScroll, ignoreBounces, autoPause, dock, smartScroll, autoClick, clickLock }
 
 public sealed record ActionDef(int Id, string Name, ActionKind Kind)
 {
@@ -30,7 +30,7 @@ public sealed record ActionDef(int Id, string Name, ActionKind Kind)
     };
 
     /// <summary>Finishes at once and needs nothing else chosen, so it can be a hold or gesture action.</summary>
-    public bool IsSimple => Kind is ActionKind.Key or ActionKind.Media or ActionKind.DoubleClick or ActionKind.Run;
+    public bool IsSimple => Kind is ActionKind.Key or ActionKind.Media or ActionKind.DoubleClick or ActionKind.Run or ActionKind.PointerSpeed;
 }
 
 /// <summary>What a button can do. The ids are SideGrip's, and are saved in people's settings, so never reuse one.</summary>
@@ -73,6 +73,7 @@ public static class Actions
                 new(102, "Drag Lock", ActionKind.DragLock),
                 new(103, "Gestures", ActionKind.Gesture),
                 new(104, "Hold to Scroll", ActionKind.HoldScroll),
+                new(165, "Change Pointer Speed", ActionKind.PointerSpeed),
                 new(25, "Secondary Functions", ActionKind.Secondary),
                 new(0, "Disabled", ActionKind.Disabled),
             ]),
@@ -124,8 +125,11 @@ public static class Actions
                     K(140, "Next Window", Key.Tab, Mods.Alt),
                     K(141, "Full Screen", Key.F11),
                     K(5, "Close", Key.W, ctrl),
+                    K(146, "Close Window", Key.F4, Mods.Alt),
                     K(18, "Minimize", Key.Down, Mods.Super),
+                    K(147, "Maximize", Key.Up, Mods.Super),
                     K(142, "Search", Key.S, Mods.Super),
+                    K(148, "Run", Key.R, Mods.Super),
                     K(143, "Lock Screen", Key.L, Mods.Super),
                     K(144, "Emoji Picker", Key.Period, Mods.Super),
                     K(13, "Properties", Key.Return, Mods.Alt),
@@ -144,8 +148,11 @@ public static class Actions
                     K(140, "Next Window", Key.Tab, Mods.Alt),
                     K(141, "Full Screen", Key.F11),
                     K(5, "Close", Key.W, ctrl),
+                    K(146, "Close Window", Key.F4, Mods.Alt),
                     K(18, "Minimize", Key.H, Mods.Super),
+                    K(147, "Maximize", Key.Up, Mods.Super),
                     K(142, "Search", Key.Super),
+                    K(148, "Run", Key.F2, Mods.Alt),
                     K(143, "Lock Screen", Key.L, Mods.Super),
                     K(144, "Emoji Picker", Key.Period, ctrl),
                     K(13, "Properties", Key.I, ctrl),
@@ -158,6 +165,7 @@ public static class Actions
                 K(23, "Enter", Key.Return),
                 K(10, "Escape", Key.Escape),
                 K(8, "Backspace", Key.Backspace),
+                K(164, "Delete", Key.Delete),
                 K(29, "Spacebar", Key.Space),
                 K(30, "Tab", Key.Tab),
                 K(20, "Page Up", Key.PageUp),
@@ -169,6 +177,7 @@ public static class Actions
                 new(40, "Alt Key", ActionKind.Modifier) { Mods = Mods.Alt },
                 new(41, win ? "Windows Key" : "Super Key", ActionKind.Modifier) { Mods = Mods.Super },
             ]),
+            ("Function Keys", Enumerable.Range(0, 12).Select(i => K(152 + i, $"F{i + 1}", Key.F1 + i)).ToArray()),
         ];
     }
 }

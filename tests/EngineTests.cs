@@ -189,4 +189,82 @@ public class EngineTests
         Assert.Equal(120, Sum());
         Assert.True(_out.Log.Count > 5);
     }
+
+    [Fact]
+    public void ClickLockKeepsTheButtonDown()
+    {
+        var c = Config.Defaults;
+        c.Features = [Feature.clickLock];
+        var e = Make(c);                                 // the clock moves 0.1 s per event
+        Assert.True(e.Button(0, true));
+        _now += 1;
+        Assert.False(e.Button(0, false));                // held long enough: the release is kept back
+        Assert.Equal("", _out.Take());
+        Assert.False(e.Button(0, true));                 // the next click lets go
+        Assert.False(e.Button(0, false));
+        Assert.Equal("button 0 up", _out.Take());
+    }
+
+    [Fact]
+    public void AutoClickClicksOnceWhenThePointerStops()
+    {
+        var c = Config.Defaults;
+        var e = Make(c);
+        e.Move(10, 0);
+        Assert.Empty(_timers);                           // off
+        c.Features = [Feature.autoClick];
+        c.AutoClickDelay = 0.5;
+        e.Move(2, 0);
+        e.Move(10, 0);
+        Assert.Single(_timers);                          // one check at a time
+        Run();
+        Assert.Equal("", _out.Take());                   // not still for long enough yet
+        _now += 1;
+        Run();
+        Assert.Equal("button 0 down, button 0 up", _out.Take());
+        Assert.Empty(_timers);
+        e.Move(1, 1);                                    // too small to count
+        _now += 1;
+        Run();
+        Assert.Equal("", _out.Take());
+        e.Move(20, 0);
+        e.Button(1, true); e.Button(1, false);           // a real click cancels it
+        _now += 1;
+        Run();
+        Assert.Equal("", _out.Take());
+
+        void Run() { var t = _timers.ToList(); _timers.Clear(); t.ForEach(x => x()); }
+    }
+
+    [Fact]
+    public void SmartScrollMovesFurtherWhenRolledQuickly()
+    {
+        Assert.Equal(1, SmartScroll.Factor(0.2));
+        Assert.Equal(2, SmartScroll.Factor(0.05), 3);
+        Assert.Equal(4, SmartScroll.Factor(0.001));
+        var c = Config.Defaults;
+        c.Features = [Feature.smartScroll];
+        var e = Make(c);                                 // the clock moves 0.1 s per event: slow
+        Assert.True(e.Wheel(120, 0));
+        Assert.True(e.Wheel(120, 0));
+        var fast = new Engine(c, _out, () => _now += 0.025, (_, run) => run());
+        Assert.True(fast.Wheel(120, 0));                 // the first wheel click is normal
+        Assert.False(fast.Wheel(120, 0));
+        Assert.True(fast.Wheel(-120, 0));                // a new direction starts normal
+        Assert.Equal("wheel 480,0", _out.Take());
+    }
+
+    [Fact]
+    public void ChangePointerSpeedAsksTheApp()
+    {
+        var c = Config.Defaults;
+        c.Buttons.Primary[3] = new(165);
+        var e = Make(c);
+        var asked = 0;
+        e.NextSpeed += () => asked++;
+        e.Button(4, true); e.Button(4, false);
+        Assert.Equal(1, asked);
+        Assert.Equal([5, 8, 2, 2], new[] { 2, 5, 8, 9 }.Select(Config.NextSpeed));
+        Assert.Equal(8, Config.NextSpeed(6));
+    }
 }

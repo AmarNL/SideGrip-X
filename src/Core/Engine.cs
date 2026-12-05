@@ -28,10 +28,16 @@ public sealed class Engine
     private Mods _heldMods;
     private bool _slow, _frozen, _enabled = true;
     private double _moveX, _moveY, _wheelY, _wheelX;   // parts of a pixel or wheel unit not sent yet
+    private readonly AutoClicker _autoClick = new();
+    private bool _autoClickWaiting;
+    private double _lastWheel = double.NegativeInfinity;
+    private int _lastWheelDirection;
 
     /// <summary>Called on the mouse thread. Keep handlers quick.</summary>
     public event Action<Press>? Pressed;
     public event Action<bool>? SlowChanged;
+    /// <summary>Change Pointer Speed was pressed. The app moves the pointer speed to its next step.</summary>
+    public event Action? NextSpeed;
 
     public Engine(Config config, IOutput output, Func<double>? clock = null, Action<double, Action>? after = null)
     {
@@ -97,6 +103,7 @@ public sealed class Engine
             if (!_enabled) return true;
             if (down)
             {
+                _autoClick.Reset();
                 outcome = _processor.Down(number, time);
                 press = new Press(number, _processor.ActionName(number), _processor.LastWasBounce);
             }
@@ -120,6 +127,7 @@ public sealed class Engine
                 });
                 return false;
             case Outcome.DragLock d: _out.Button(0, d.On); return false;
+            case Outcome.LockHeld: return false;   // the left button stays down until the next press
             case Outcome.HoldScroll h: lock (_lock) _frozen = h.On; return false;
             case Outcome.HoldModifier m: SetMods(m.Mods, true); return false;
             case Outcome.ReleaseModifier m: SetMods(m.Mods, false); return false;
@@ -136,14 +144,23 @@ public sealed class Engine
     {
         var outcomes = new List<Outcome>();
         double factor;
-        bool frozen;
+        bool frozen, autoClick = false;
+        var delay = 0.0;
         lock (_lock)
         {
             // The speed is a setting of the mouse, so it stays when paused, as on a Mac.
             if (_enabled) for (var n = 0; n < 8; n++) if (_processor.IsHeld(n)) outcomes.Add(_processor.Drag(n, dx, dy));
             frozen = _frozen;
             factor = Config.Levels[_processor.Config.PointerLevel] * (_slow ? 0.25 : 1);
+            if (AutoClickAllowed)
+            {
+                _autoClick.Moved(dx * factor, dy * factor, _clock());
+                autoClick = !_autoClickWaiting;
+                _autoClickWaiting = true;
+                delay = _processor.Config.AutoClickDelay;
+            }
         }
+        if (autoClick) _after(delay, AutoClick);
         foreach (var o in outcomes)
         {
             if (o is Outcome.Run run) Run(run.Mapping);
@@ -157,6 +174,22 @@ public sealed class Engine
             _moveX -= x; _moveY -= y;
             return (x, y);
         }
+    }
+
+    /// <summary>Auto Click only clicks a pointer moved by this mouse, with no buttons held.</summary>
+    private bool AutoClickAllowed => _enabled && _processor.Config.Has(Feature.autoClick) && !_processor.Paused && !_frozen && !_processor.AnyHeld;
+
+    private void AutoClick()
+    {
+        double? next;
+        lock (_lock)
+        {
+            if (!AutoClickAllowed) { _autoClick.Reset(); next = null; }
+            else next = _autoClick.Check(_clock(), _processor.Config.AutoClickDelay);
+            _autoClickWaiting = next > 0;
+        }
+        if (next == 0) { _out.Button(0, true); _out.Button(0, false); }
+        else if (next is { } wait) _after(wait, AutoClick);
     }
 
     /// <summary>Moving the mouse while hold to scroll is held. Two wheel units per pixel is about one pixel of scrolling.</summary>
@@ -186,6 +219,16 @@ public sealed class Engine
         var smooth = c.Has(Feature.smoothScroll) && !basic;
         if (c.Has(Feature.reverseScroll) && !basic) { vertical = -vertical; horizontal = -horizontal; changed = true; }
         var factor = Config.Levels[c.ScrollLevel];
+        if (c.Has(Feature.smartScroll) && !basic && (vertical != 0 || horizontal != 0))
+        {
+            var time = _clock();
+            var direction = Math.Sign(vertical) * 2 + Math.Sign(horizontal);
+            lock (_lock)
+            {
+                if (direction == _lastWheelDirection) factor *= SmartScroll.Factor(time - _lastWheel);
+                _lastWheel = time; _lastWheelDirection = direction;
+            }
+        }
         if (factor != 1 || smooth)
         {
             lock (_lock)
@@ -223,6 +266,7 @@ public sealed class Engine
             case ActionKind.Shortcut: if (!string.IsNullOrWhiteSpace(m.Text)) _out.RunCommand(m.Text); break;
             case ActionKind.Text: if (!string.IsNullOrEmpty(m.Text)) _out.TypeText(m.Text); break;
             case ActionKind.Run: _out.RunCommand(def!.Command); break;
+            case ActionKind.PointerSpeed: NextSpeed?.Invoke(); break;
         }
     }
 

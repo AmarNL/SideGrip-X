@@ -10,6 +10,7 @@ SideGrip-X is SideGrip for Mac rebuilt for Windows and Linux in C# with .NET 10 
 | Settings | `src/Core/Config.cs` | The same JSON as SideGrip, including the older 2.0 and 2.1 formats. Damaged files are refused. |
 | Button logic | `src/Core/ButtonProcessor.cs` | A line-by-line port of SideGrip's. Decides what each press means, with no system calls. |
 | Engine | `src/Core/Engine.cs` | Turns those decisions into clicks, keys, scrolling and speed. The same on both systems. |
+| Auto click, smart scrolling | `src/Core/AutoClicker.cs` | When auto click should click, and how much further a quick wheel click scrolls. No system calls. |
 | Linux | `src/App/Platform/Linux` | Finds the Evoluent mouse in `/dev/input`, takes it over with `EVIOCGRAB`, and sends what apps should see through a virtual mouse and keyboard made with `/dev/uinput`. Works on X11 and Wayland. The app in front comes from X11. |
 | Windows | `src/App/Platform/Windows` | A low-level mouse hook sees all mouse input. Raw input says which device each event came from, so only the Evoluent mouse is changed. Clicks and keys are sent with `SendInput`. |
 | Window | `src/App/SettingsWindow.cs` | The five pages, built in code. Styles are in `App.axaml`, copied from KeeForge-X. |
@@ -17,7 +18,7 @@ SideGrip-X is SideGrip for Mac rebuilt for Windows and Linux in C# with .NET 10 
 
 Button numbers count from 0 as the mouse reports them: 0 left, 1 right, 2 middle, 3 and 4 the side buttons, 5 the sixth. `ButtonProcessor.Label` turns them into the numbers printed in Evoluent's diagrams.
 
-Speed levels 0 to 9 multiply movement by `Config.Levels`. Level 5 changes nothing. The Mac uses the same level numbers for its own speed setting.
+Speed levels 0 to 9 multiply movement by `Config.Levels`. Level 5 changes nothing. Change Pointer Speed steps through levels 2, 5 and 8 (`Config.SpeedSteps`). The Mac uses the same level numbers for its own speed setting.
 
 ## Things to know
 
@@ -57,4 +58,5 @@ GitHub tests on Linux and Windows, builds the four downloads with `packaging/pac
 - Same stack as KeeForge-X, so both projects share tools and styles.
 - One program for both systems. It picks its Windows or Linux part when it starts.
 - Mac-only actions have the nearest match: Mission Control is Task View or the Activities overview, Spotlight is Search, Apple Shortcuts became Run commands.
+- Actions added in 3.1 that differ by system: Close Window is Alt+F4 here and Quit App (Cmd+Q) on a Mac. Maximize is Win/Super+Up here and Fill Screen on a Mac. Run (id 148) is Win+R or Alt+F2; a Mac has no Run box, so SideGrip turns 148 into Spotlight when it loads the settings.
 - No licence file, like SideGrip.

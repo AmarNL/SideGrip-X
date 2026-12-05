@@ -125,6 +125,18 @@ public class ButtonTests
     }
 
     [Fact]
+    public void ClickLock()
+    {
+        var p = new ButtonProcessor(Config.Defaults);
+        Assert.True(p.Down(0, 10) == Pass && p.Up(0, 12) == Pass, "off: a long press is a normal click");
+        p.Config.Features.Add(Feature.clickLock);
+        Assert.True(p.Down(0, 20) == Pass && p.Up(0, 20.5) == Pass, "a short press is a normal click");
+        Assert.True(p.Down(0, 30) == Pass && p.Up(0, 31.2) == O.Lock && p.DragLocked, "a long press keeps the button held");
+        Assert.True(p.Down(0, 40) == new O.DragLock(false) && p.Up(0, 40.1) == Swallow && !p.DragLocked, "the next click lets go");
+        Assert.True(p.Down(1, 50) == Pass && p.Up(1, 52) == Pass, "the right button is never locked");
+    }
+
+    [Fact]
     public void Gestures()
     {
         var p = With([Feature.gestures], new(103));

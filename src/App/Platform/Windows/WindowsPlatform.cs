@@ -164,7 +164,7 @@ public sealed unsafe class WindowsPlatform : IPlatform, IOutput
 
     /// <summary>Device names look like \\?\HID#VID_1A7C&amp;PID_0197#..., or with VID&amp;00021A7C over Bluetooth.</summary>
     internal static bool Matches(string name) =>
-        System.Text.RegularExpressions.Regex.IsMatch(name, @"VID[_&](000[12])?1A7C[_&]PID[_&](0191|0192|0197)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        System.Text.RegularExpressions.Regex.IsMatch(name, @"VID[_&](000[12])?1A7C[_&]PID[_&](0191|0192|0195|0196|0197)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     // --- The hook ---
 

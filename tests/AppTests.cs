@@ -59,7 +59,7 @@ public sealed class AppTests : IDisposable
         {
             Application.Current!.RequestedThemeVariant = theme;
             var (m, w) = Open();
-            m.Change(c => c.Features.UnionWith([Feature.tapHold, Feature.gestures, Feature.autoPause, Feature.appButtons]));
+            m.Change(c => c.Features.UnionWith([Feature.tapHold, Feature.gestures, Feature.autoPause, Feature.appButtons, Feature.autoClick]));
             foreach (var tab in Enum.GetValues<Tab>())
             {
                 w.ShowTab(tab);
@@ -99,6 +99,17 @@ public sealed class AppTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.True(m.Config.Has(Feature.gestures));
         Assert.Contains(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Move left");
+        foreach (var f in Enum.GetValues<Feature>()) Get<Border>(w, "Feature" + f);   // every function has its own switch
+        Get<Border>(w, "FeatureautoClick").GetVisualDescendants().OfType<ToggleSwitch>().First().IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        var wait = Get<Control>(w, "AutoClickDelay").GetVisualDescendants().OfType<ComboBox>().First();
+        wait.SelectedIndex = Array.IndexOf(Config.AutoClickDelays, 2.0);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, m.Config.AutoClickDelay);
+        var scroll = w.GetVisualDescendants().OfType<ScrollViewer>().First();
+        scroll.Offset = new Vector(0, scroll.Extent.Height);
+        w.UpdateLayout();
+        Shot(w, "functions-lower");
         w.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == "Turn All Off").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Empty(m.Config.Features);

@@ -13,8 +13,9 @@ public abstract record Outcome
     public sealed record DragLock(bool On) : Outcome;
     public sealed record HoldScroll(bool On) : Outcome;
     public sealed record ScrollBy(double Dx, double Dy) : Outcome;
+    public sealed record LockHeld : Outcome;                    // hide the release and keep the left button down, as a locked drag
 
-    public static readonly Outcome PassIt = new Pass(), SwallowIt = new Swallow(), Wait = new WaitForHold();
+    public static readonly Outcome PassIt = new Pass(), SwallowIt = new Swallow(), Wait = new WaitForHold(), Lock = new LockHeld();
 }
 
 /// <summary>Decides what each physical button press means. No system calls, so it can be tested alone.
@@ -22,7 +23,7 @@ public abstract record Outcome
 public sealed class ButtonProcessor(Config config, string? app = null)
 {
     /// <summary>A switch that reopens and closes faster than a finger can is worn, not double-clicked.</summary>
-    public const double BounceWindow = 0.03, HoldDelay = 0.35, GestureDistance = 60;
+    public const double BounceWindow = 0.03, HoldDelay = 0.35, GestureDistance = 60, ClickLockDelay = 1;
 
     public Config Config { get; set; } = config;
     public string? App { get; set; } = app;   // the program in front
@@ -30,6 +31,7 @@ public sealed class ButtonProcessor(Config config, string? app = null)
     private readonly Dictionary<int, double> _waiting = [];          // tap-or-hold presses, by press time
     private readonly Dictionary<int, (double X, double Y)> _travel = []; // gestures in progress
     private readonly Dictionary<int, double> _lastUp = [];
+    private readonly Dictionary<int, double> _downAt = [];
     public bool LastWasBounce { get; private set; }
     public bool DragLocked { get; private set; }
 
@@ -41,6 +43,7 @@ public sealed class ButtonProcessor(Config config, string? app = null)
     public string ActionName(int number) => _active.TryGetValue(number, out var m) ? m.Name : "Not changed";
     public bool IsHeld(int number) => _active.ContainsKey(number);
     public bool Holds(ActionKind kind) => _active.Values.Any(m => m.Kind == kind);
+    public bool AnyHeld => _active.Count > 0 || DragLocked;
 
     private Buttons ButtonsNow => Config.Has(Feature.appButtons) && App != null && Config.Apps.FirstOrDefault(a => string.Equals(a.Key, App, StringComparison.OrdinalIgnoreCase)).Value is { } b ? b : Config.Buttons;
 
@@ -64,6 +67,7 @@ public sealed class ButtonProcessor(Config config, string? app = null)
         // An action whose function is switched off leaves the button as a normal mouse button.
         if (Actions.Get(mapping.Action)?.Feature is { } f && !Config.Has(f)) return Outcome.PassIt;
         _active[number] = mapping;
+        _downAt[number] = time;
         if (Config.Has(Feature.tapHold) && mapping.Hold != null && mapping.CanHold)
         {
             _waiting[number] = time;
@@ -120,6 +124,14 @@ public sealed class ButtonProcessor(Config config, string? app = null)
         _travel.Remove(number);
         var outcome = Held(number);
         _active.Remove(number, out var mapping);
+        _downAt.Remove(number, out var downAt);
+        // Click lock: a left click held long enough stays held until the next press.
+        if (Config.Has(Feature.clickLock) && mapping?.Kind == ActionKind.Click && Actions.Get(mapping.Action) is { Button: 0, Mods: Mods.None }
+            && time - downAt >= ClickLockDelay)
+        {
+            DragLocked = true;
+            return Outcome.Lock;
+        }
         if (_waiting.Remove(number) && mapping != null)
             return mapping.Kind == ActionKind.Disabled ? Outcome.SwallowIt : new Outcome.Run(mapping);   // it was a tap
         return mapping?.Kind switch
@@ -134,7 +146,7 @@ public sealed class ButtonProcessor(Config config, string? app = null)
     /// <summary>Forgets half-finished presses, for when the app pauses.</summary>
     public void Reset()
     {
-        _active.Clear(); _waiting.Clear(); _travel.Clear();
+        _active.Clear(); _waiting.Clear(); _travel.Clear(); _downAt.Clear();
         DragLocked = false;
     }
 }

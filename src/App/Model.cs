@@ -44,6 +44,7 @@ public sealed class Model
         Config = (File.Exists(_file) ? Config.Load(File.ReadAllText(_file)) : null) ?? Config.Defaults;
         Engine = new Engine(Config.Copy(), platform as IOutput ?? throw new ArgumentException("The platform must also send input.", nameof(platform)));
         Engine.Pressed += p => Dispatcher.UIThread.Post(() => Record(p));
+        Engine.NextSpeed += () => Dispatcher.UIThread.Post(() => Change(c => c.PointerLevel = Config.NextSpeed(c.PointerLevel)));
         Status = new Status(false, false, false, 0, null, 1, 1, true);
         Refresh();
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => Refresh());
@@ -165,7 +166,7 @@ public sealed class Model
         Change(c =>
         {
             c.Buttons = loaded.Buttons; c.Apps = loaded.Apps; c.PointerLevel = loaded.PointerLevel; c.ScrollLevel = loaded.ScrollLevel;
-            c.HeldWheel = loaded.HeldWheel; c.Features = loaded.Features; c.Gestures = loaded.Gestures; c.PausedApps = loaded.PausedApps;
+            c.HeldWheel = loaded.HeldWheel; c.Features = loaded.Features; c.Gestures = loaded.Gestures; c.PausedApps = loaded.PausedApps; c.AutoClickDelay = loaded.AutoClickDelay;
         });
         return true;
     }

@@ -16,7 +16,7 @@ The mouse was always good. Now its app is too.
 
 ## What it does
 
-- Set each of the six buttons to a click, a shortcut, a media key, an app and more
+- Set each of the six buttons to a click, a shortcut, a media key, F1 to F12, an app and more
 - Hold one button to give four others a second action
 - Set pointer and wheel speed for this mouse only. Other mice and touchpads aren't changed.
 - See every button press on the Diagnostics page, and copy a report
@@ -27,16 +27,17 @@ These functions are off until you turn them on:
 ![The Functions page](docs/functions.png)
 
 - Tap or hold, drag lock, gestures, hold to scroll and slow pointer
+- Click lock (hold the left button for a second to keep it held) and auto click (clicks when the pointer stops)
 - Run commands and type saved text
 - Different buttons for each app
-- Smooth, reversed or sideways scrolling, or use the wheel for volume or zoom
+- Smooth, smart (further when rolled quickly), reversed or sideways scrolling, or use the wheel for volume or zoom
 - Ignore accidental repeat clicks
 - Pause in chosen apps
 
 ## What you need
 
 - Windows 10 or 11, or Linux with a desktop (X11 or Wayland), on x64 or ARM64
-- An Evoluent VerticalMouse with six buttons (USB product ID 401, 402 or 407). The five-button VerticalMouse C isn't supported.
+- An Evoluent VerticalMouse with six buttons (USB product ID 401, 402, 405, 406 or 407: VerticalMouse 4, VerticalMouse 5 and VerticalMouse D). The five-button VerticalMouse C isn't supported.
 
 ## Install on Windows
 
@@ -79,7 +80,7 @@ dotnet test tests
 ```
 
 ```bash
-packaging/package.sh 3.0.1
+packaging/package.sh 3.1.0
 ```
 
 The first runs the tests. The second puts the four downloads in `releases`.

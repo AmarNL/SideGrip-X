@@ -2,7 +2,7 @@
 # Builds the downloads: packaging/package.sh <version>. Needs the .NET 10 SDK.
 set -e
 cd "$(dirname "$0")/.."
-version=${1:-3.0.1}
+version=${1:-3.1.0}
 rm -rf releases && mkdir -p releases
 for rid in win-x64 win-arm64 linux-x64 linux-arm64; do
   out=releases/build/$rid/SideGrip-X

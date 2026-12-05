@@ -11,7 +11,7 @@ namespace SideGripX.App.Platform.Linux;
 public sealed unsafe class LinuxPlatform : IPlatform, IOutput
 {
     public const int VendorId = 0x1a7c;
-    public static readonly int[] ProductIds = [0x191, 0x192, 0x197];   // the six-button models
+    public static readonly int[] ProductIds = [0x191, 0x192, 0x195, 0x196, 0x197];   // the six-button models (VerticalMouse 4, 5 and Detent)
     public const string RulePath = "/etc/udev/rules.d/70-sidegrip-x.rules";
     public const string Rule = """
         # SideGrip-X: lets the person at the computer read the Evoluent mouse and make clicks and key presses.

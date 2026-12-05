@@ -157,6 +157,7 @@ public static class SelfTest
         Check("the mouse hook is installed", platform.Start(engine) && platform.Receiving);
         Check("raw input can tell mice apart", platform.CanIdentify);
         Check("Evoluent names are recognised", WindowsPlatform.Matches(@"\\?\HID#VID_1A7C&PID_0197#7&1a2b3c&0&0000#{378de44c-56ef-11d1-bc8c-00a0c91405dd}")
+            && WindowsPlatform.Matches(@"\\?\HID#VID_1A7C&PID_0196#7&1&0000")
             && WindowsPlatform.Matches(@"\\?\HID#{00001124-0000-1000-8000-00805f9b34fb}_VID&00021a7c_PID&0191&Col01#8&1&0000")
             && !WindowsPlatform.Matches(@"\\?\HID#VID_046D&PID_C52B#7&1&0000"));
         var before = platform.HookCalls;

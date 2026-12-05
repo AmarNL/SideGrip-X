@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0, 2026-12-05
+
+- Works with the VerticalMouse 5 (product IDs 405 and 406)
+- New functions, each off until you turn it on: click lock, auto click and smart scrolling
+- New actions: Close Window, Maximize, Run, Delete, F1 to F12, and Change Pointer Speed (slow, normal, fast)
+- Matches SideGrip 3.1 for Mac
+
 ## 3.0.1, 2026-12-05
 
 - First version for Windows and Linux, matching SideGrip 3.0.1 for Mac
