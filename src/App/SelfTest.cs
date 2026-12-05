@@ -160,11 +160,17 @@ public static class SelfTest
             && WindowsPlatform.Matches(@"\\?\HID#{00001124-0000-1000-8000-00805f9b34fb}_VID&00021a7c_PID&0191&Col01#8&1&0000")
             && !WindowsPlatform.Matches(@"\\?\HID#VID_046D&PID_C52B#7&1&0000"));
         var before = platform.HookCalls;
-        var input = new Platform.Windows.Native.Input { Type = Platform.Windows.Native.INPUT_MOUSE, MouseFlags = 1 };   // a move of nothing
-        Platform.Windows.Native.SendInput(1, &input, sizeof(Platform.Windows.Native.Input));
-        var until = Environment.TickCount64 + 2000;
-        while (platform.HookCalls == before && Environment.TickCount64 < until) Thread.Sleep(20);
-        Check("the hook sees mouse input", platform.HookCalls > before);
+        var moves = stackalloc Platform.Windows.Native.Input[2];
+        moves[0] = new Platform.Windows.Native.Input { Type = Platform.Windows.Native.INPUT_MOUSE, Dx = 1, MouseFlags = 1 };    // one pixel right
+        moves[1] = new Platform.Windows.Native.Input { Type = Platform.Windows.Native.INPUT_MOUSE, Dx = -1, MouseFlags = 1 };   // and back
+        if (Platform.Windows.Native.SendInput(2, moves, sizeof(Platform.Windows.Native.Input)) == 0)
+            Console.WriteLine("skip  the hook sees mouse input: this session has no desktop to send input to");
+        else
+        {
+            var until = Environment.TickCount64 + 2000;
+            while (platform.HookCalls == before && Environment.TickCount64 < until) Thread.Sleep(20);
+            Check("the hook sees mouse input", platform.HookCalls > before);
+        }
         Check("every key has a Windows key code", Enum.GetValues<Key>().Where(k => k is not (Key.None or Key.BrightnessUp or Key.BrightnessDown)).All(k => Platform.Windows.Native.Vk(k).Vk != 0));
         platform.OpenAtLogin = true;
         var on = platform.OpenAtLogin;
